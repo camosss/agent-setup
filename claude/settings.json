@@ -27,7 +27,7 @@
       "Edit(**/.env.prod*)"
     ]
   },
-  "model": "fable",
+  "model": "opus",
   "deniedMcpServers": [
     {
       "serverName": "claude.ai Gmail"

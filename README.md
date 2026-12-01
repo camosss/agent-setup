@@ -84,6 +84,7 @@ Most usage comes from long-running sessions that re-read a large context on ever
 | [`context-hygiene.py`](./claude/hooks/context-hygiene.py) | 200K, 300K | Above 200K, suggests `/clear` when the topic changes. Above 300K, writes a handoff note right away and suggests a fresh session |
 | Compaction rules in `CLAUDE.md` | - | Summaries always keep the goal, task card number, branch, PR, remaining work, and decisions |
 | One session per task | - | Work sessions close once the PR and review fixes are done, and reopen for the next task |
+| Model per task | haiku, sonnet, opus, fable | Work sessions open on the cheapest model that fits the task. The table lives in [`dispatch-work-sessions`](./claude/skills/dispatch-work-sessions/SKILL.md), and the script refuses to open a session without `--model` |
 
 <br>
 
@@ -96,7 +97,7 @@ The `context-hygiene` hook reads the context size of the last reply. Past a thre
 If you are not looking at that pane, Hammerspoon shows a banner and Herdr marks the tab.
 
 **Coordinator sessions**
-They open work sessions in a new tab of their own workspace (one workspace per project, one tab per stage) and send instructions. Tab names follow the Claude session title. After verifying a completion report (PR link, remaining work), they close the session. Sessions with uncommitted or unpushed changes are never closed.
+They open work sessions in a new tab of their own workspace (one workspace per project, one tab per stage) and send instructions. Each session gets a model picked from the task table: haiku for simple lookups, sonnet for clear fixes and QA runs, opus for feature work, fable only for unknown-cause bugs, wide impact analysis, and production data fix reviews. A session that fails twice reopens one tier up. A fable session closes as soon as it reports its finding. Sessions you open yourself start on the default model, and Claude suggests a different one in one line when the task calls for it. Tab names follow the Claude session title. After verifying a completion report (PR link, remaining work), they close the session. Sessions with uncommitted or unpushed changes are never closed.
 
 **Guardrails**
 `permissions.deny` keeps Claude from reading or editing SSH keys, AWS credentials, MySQL option files, the GitHub CLI token, `.netrc`, and `.env` files. Auto mode asks before skipping git hooks (`--no-verify`, `core.hooksPath`) or loosening lint, format, and type-check settings to get a check to pass.
