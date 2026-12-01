@@ -2,6 +2,8 @@
 
 One-command setup for running multiple Claude Code agents on a Mac: launching, coordinating, and getting notified when they need you. Tuned to keep token usage low.
 
+<br>
+
 ## Install
 
 Requires macOS, [Homebrew](https://brew.sh), and a logged-in GitHub CLI.
@@ -19,6 +21,8 @@ gh repo clone camosss/agent-setup ~/agent-setup
 - Create `~/.config/agent-setup/private.json` ([format](./private.example.json)), required by `sync.sh`
 - Allow Hammerspoon in Accessibility settings (image paste in Ghostty)
 
+<br>
+
 ## What's included
 
 | Path | Installed to | Purpose |
@@ -29,6 +33,8 @@ gh repo clone camosss/agent-setup ~/agent-setup
 | [`claude/skills/dispatch-work-sessions/`](./claude/skills/dispatch-work-sessions) | `~/.claude/skills/` | Coordinator opens, instructs, and closes work sessions |
 | [`hammerspoon/`](./hammerspoon), [`herdr/`](./herdr), [`ghostty/`](./ghostty) | `~/.hammerspoon/`, `~/.config/` | Notification banners, pane layout and jumps, terminal |
 | [`launchd/`](./launchd) | `~/Library/LaunchAgents/` | Daily sync at 21:00 |
+
+<br>
 
 ## How it works
 
@@ -50,6 +56,8 @@ A session that fails twice reopens one tier up. Sessions you open yourself start
 **Notifications.** When an agent finishes or waits and you're not looking, Hammerspoon shows a banner and Herdr marks the tab.
 
 **Guardrails.** Claude can't read SSH keys, AWS credentials, the GitHub CLI token, `.netrc`, or `.env` files. Auto mode asks before skipping git hooks or loosening lint and type checks.
+
+<br>
 
 ## Sync
 
