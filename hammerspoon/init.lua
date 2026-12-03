@@ -82,6 +82,12 @@ hs.urlevent.bind("herdr-notify", function(_, params)
   show(params.pane or "", params.title or "Claude", params.subtitle or "", params.message or "")
 end)
 
+-- Cmd+V 이미지 붙여넣기 진단 로그 (실패 원인 확인용, 원인 찾으면 제거)
+function cmdVLog(msg)
+  local f = io.open(os.getenv("HOME") .. "/.hammerspoon/cmdv.log", "a")
+  if f then f:write(os.date("%H:%M:%S ") .. msg .. "\n"); f:close() end
+end
+
 -- Ghostty에서 Cmd+V로 이미지 붙여넣기 (2026-11-09 사용자 요청)
 -- 클립보드에 이미지만 있으면 Ctrl+V를 보내 Claude Code가 이미지를 첨부하게 한다.
 -- 텍스트가 있으면(파일 복사 포함) 원래 Cmd+V 그대로 붙여넣는다. 키 합성에는 손쉬운 사용 권한이 필요하다.
@@ -93,15 +99,19 @@ cmdV = hs.hotkey.new({ "cmd" }, "v", function()
   for _, t in ipairs(hs.pasteboard.contentTypes() or {}) do
     if t == "public.file-url" then isFile = true end
   end
+  cmdVLog(string.format("types=%s image=%s file=%s", table.concat(hs.pasteboard.contentTypes() or {}, ","), tostring(hasImage), tostring(isFile)))
   if hasImage and not isFile then
     -- Cmd를 누른 채라 키 합성(Ctrl+V)은 Cmd+Ctrl+V로 섞여 전달되지 않았다.
     -- 대신 herdr에 지금 보고 있는 창으로 Ctrl+V를 직접 보내게 한다.
-    hs.task.new(HERDR, function(code, out)
+    hs.task.new(HERDR, function(code, out, err)
+      cmdVLog("pane current exit=" .. tostring(code) .. " " .. (out or ""):sub(1, 120) .. (err or ""))
       if code ~= 0 then return end
       local ok, data = pcall(hs.json.decode, out)
       local p = ok and data and data.result and data.result.pane
       if p and p.pane_id then
-        hs.task.new(HERDR, nil, { "pane", "send-keys", p.pane_id, "ctrl+v" }):start()
+        hs.task.new(HERDR, function(c2, o2, e2)
+          cmdVLog("send-keys " .. p.pane_id .. " focused=" .. tostring(p.focused) .. " exit=" .. tostring(c2) .. " " .. (o2 or ""):sub(1, 160) .. (e2 or ""))
+        end, { "pane", "send-keys", p.pane_id, "ctrl+v" }):start()
       end
     end, { "pane", "current" }):start()
   else
