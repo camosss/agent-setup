@@ -103,17 +103,22 @@ cmdV = hs.hotkey.new({ "cmd" }, "v", function()
   if hasImage and not isFile then
     -- Cmd를 누른 채라 키 합성(Ctrl+V)은 Cmd+Ctrl+V로 섞여 전달되지 않았다.
     -- 대신 herdr에 지금 보고 있는 창으로 Ctrl+V를 직접 보내게 한다.
+    -- pane current 는 herdr 밖(Hammerspoon)에서 부르면 보고 있지 않은 패널(focused=false)을 돌려줄 때가 있다.
+    -- pane list 에서 focused=true 인 패널을 골라 보낸다.
     hs.task.new(HERDR, function(code, out, err)
-      cmdVLog("pane current exit=" .. tostring(code) .. " " .. (out or ""):sub(1, 120) .. (err or ""))
-      if code ~= 0 then return end
+      if code ~= 0 then cmdVLog("pane list exit=" .. tostring(code) .. " " .. (err or "")); return end
       local ok, data = pcall(hs.json.decode, out)
-      local p = ok and data and data.result and data.result.pane
-      if p and p.pane_id then
-        hs.task.new(HERDR, function(c2, o2, e2)
-          cmdVLog("send-keys " .. p.pane_id .. " focused=" .. tostring(p.focused) .. " exit=" .. tostring(c2) .. " " .. (o2 or ""):sub(1, 160) .. (e2 or ""))
-        end, { "pane", "send-keys", p.pane_id, "ctrl+v" }):start()
+      local r = ok and data and data.result
+      local panes = r and (r.panes or r) or {}
+      local target
+      for _, p in ipairs(panes) do
+        if p.focused then target = p.pane_id; break end
       end
-    end, { "pane", "current" }):start()
+      if not target then cmdVLog("focused pane 없음"); return end
+      hs.task.new(HERDR, function(c2, o2, e2)
+        cmdVLog("send-keys " .. target .. " exit=" .. tostring(c2) .. " " .. (e2 or ""))
+      end, { "pane", "send-keys", target, "ctrl+v" }):start()
+    end, { "pane", "list" }):start()
   else
     cmdV:disable()
     hs.eventtap.keyStroke({ "cmd" }, "v", 0)
