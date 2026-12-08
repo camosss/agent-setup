@@ -9,7 +9,7 @@ hs.autoLaunch(true)  -- 로그인 시 자동 실행 (2026-11-09 사용자 요청
 
 local HERDR = os.getenv("HOME") .. "/.local/bin/herdr"
 local WIDTH, HEIGHT, GAP, MARGIN = 380, 92, 10, 14
-local SHOW_SECONDS = 5
+local SHOW_SECONDS = 3
 
 local banners = {}  -- 위에서부터 쌓이는 배너 목록
 
