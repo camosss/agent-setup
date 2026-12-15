@@ -108,3 +108,6 @@ keybind = super+j=text:\x02j
 
 # Cmd+Z → herdr 탭 닫기 (prefix + Shift+x). Ghostty 기본 undo를 덮어씀 (2026-11-09 사용자 요청)
 keybind = super+z=text:\x02X
+
+# Shift+Enter → 줄바꿈 (herdr 안에서는 Shift 정보가 전달되지 않아 ESC+Enter 를 보냄. Claude Code 가 Option+Enter 와 같은 줄바꿈으로 처리) (2026-12-15)
+keybind = shift+enter=text:\x1b\r
