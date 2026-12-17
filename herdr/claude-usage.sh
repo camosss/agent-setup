@@ -6,8 +6,11 @@
 file="${1:-$HOME/Library/Application Support/Claude Usage/widget/snapshot.json}"
 
 exec /usr/bin/jq -er '
-  def bar: (. / 10 | round | if . > 10 then 10 elif . < 0 then 0 else . end) as $n
-    | ("█" * $n // "") + ("░" * (10 - $n) // "");
+  # Nerd Font 배터리 아이콘(한 칸). 사용한 만큼 10% 단위로 채운다.
+  def battery: (. / 10 | round) as $n
+    | [if $n <= 0 then 983182 elif $n >= 10 then 983161 else 983161 + $n end] | implode;
+  # 탭 바는 글자색을 지원하지 않아 색 이모지로 표시한다. 기준은 Claude Usage 앱의 알림 임계값.
+  def level: if . >= 95 then "🔴" elif . >= 90 then "🟠" elif . >= 75 then "🟡" else "🟢" end;
   def left: (. / 60 | floor) as $m
     | if $m >= 1440 then "\($m / 1440 | floor)d\($m % 1440 / 60 | floor)h"
       elif $m >= 60 then "\($m / 60 | floor)h\($m % 60)m"
@@ -15,8 +18,8 @@ exec /usr/bin/jq -er '
   # 리셋 시각이 지났으면 저장된 사용률은 지난 구간의 값이라 숫자를 숨긴다.
   def item($name; $pct; $reset; $show_reset):
     if $reset != null and $reset <= now then "\($name) --"
-    else "\($name) \($pct | bar) \($pct | round)%"
-      + (if $show_reset and $reset != null then " ↻\($reset - now | left)" else "" end)
+    else "\($pct | level) \($name) \($pct | battery) \($pct | round)%"
+      + (if $show_reset and $reset != null then " (\($reset - now | left))" else "" end)
     end;
 
   (.profiles | map(select(.isActive)) | first) // error("활성 프로필 없음")
