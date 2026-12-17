@@ -9,13 +9,13 @@ printf '%s' "$in" | /usr/bin/jq -rj --argjson cols "${COLUMNS:-0}" '
   def esc($c): "\u001b[\($c)m";
   # 앱처럼 어두운 바탕 막대에 사용률 색이 채워지고, 지금 시각의 위치에 세로선이 놓인다.
   # 막대는 글자 세로 가운데에 놓이는 1/3 두께(🬋)이고, 10칸이며 10% 단위다. 0%보다 크면 최소 한 칸은 채운다.
-  # 세로선 칸(┼)은 가는 세로선이 칸 가운데에 서고, 가는 가로선이 양옆 막대를 이어 준다. 한 칸은 기간의 1/10이다.
+  # 선 칸(┴)은 가는 세로선이 칸 가운데에서 위쪽 절반만 서고, 가는 가로선이 양옆 막대를 이어 준다. 한 칸은 기간의 1/10이다.
   def gauge($p; $c; $reset; $span; $mc):
     ([[$p / 10 | round, (if $p > 0 then 1 else 0 end)] | max, 10] | min) as $n
     | (if $reset != null and $reset > now
        then [[((now - ($reset - $span)) / ($span / 10) | floor), 0] | max, 9] | min else -1 end) as $m
     | [range(10) | . as $i
-        | if $i == $m then esc("38;2;\($mc)") + "┼"
+        | if $i == $m then esc("38;2;\($mc)") + "┴"
           elif $i < $n then esc("38;2;\($c)") + "🬋"
           else esc("38;2;64;61;82") + "🬋" end]
     | join("") + esc("0");
