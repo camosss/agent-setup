@@ -7,9 +7,11 @@
 file="${1:-$HOME/Library/Application Support/Claude Usage/widget/snapshot.json}"
 
 exec /usr/bin/jq -er '
-  # 얇은 10칸 막대. 굵은 선이 사용한 양이다.
-  def bar: ([[. / 10 | round, 0] | max, 10] | min) as $n
-    | [range(10) | if . < $n then "━" else "─" end] | join("");
+  # 10칸 막대. 채운 부분은 글자 높이의 1/3 두께(🬋), 나머지는 가는 선이다.
+  # 반 칸(5%) 단위로 채우고, 0%보다 크면 최소 반 칸은 채운다.
+  def bar: (if . <= 0 then 0 else [[. / 5 | round, 1] | max, 20] | min end) as $n
+    | [range(10) | (. * 2) as $i
+        | if $i + 2 <= $n then "🬋" elif $i < $n then "🬃" else "─" end] | join("");
   def ago: (. / 60 | floor) as $m
     | if $m >= 60 then "\($m / 60 | floor)h\($m % 60)m" else "\($m)m" end;
   # 리셋 시각이 지났으면 저장된 사용률은 지난 구간의 값이라 숫자를 숨긴다.
