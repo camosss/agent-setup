@@ -17,14 +17,12 @@ esac
 # 화면 출력: 사용률이 없으면(첫 응답 전, 구독 아님) 아무것도 출력하지 않는다.
 # COLUMNS(터미널 폭)가 있으면 오른쪽 끝에 맞춰 공백으로 민다.
 printf '%s' "$in" | /usr/bin/jq -rj --argjson cols "${COLUMNS:-0}" '
-  # 14칸 막대. 빈 칸은 어두운 바탕색, 채운 칸은 사용률 색 바탕이다. 반 칸(▌)까지 표현한다.
+  # 20칸 막대. 글자 높이의 5/8 두께(▅)로, 채운 칸은 사용률 색, 빈 칸은 어두운 색이다. 5% 단위이고
+  # 0%보다 크면 최소 한 칸은 채운다.
   def esc($c): "\u001b[\($c)m";
   def bar($p; $c):
-    ([[$p / 100 * 28 | round, (if $p > 0 then 1 else 0 end)] | max, 28] | min) as $n
-    | ($n / 2 | floor) as $full | ($n % 2) as $half
-    | esc("48;2;\($c)") + (" " * $full)
-      + (if $half == 1 then esc("38;2;\($c);48;2;64;61;82") + "▌" else "" end)
-      + esc("48;2;64;61;82") + (" " * (14 - $full - $half)) + esc("0");
+    ([[$p / 5 | round, (if $p > 0 then 1 else 0 end)] | max, 20] | min) as $n
+    | esc("38;2;\($c)") + ("▅" * $n) + esc("38;2;64;61;82") + ("▅" * (20 - $n)) + esc("0");
   # 색 기준은 Claude Usage 앱의 알림 임계값과 같다.
   def color: if . >= 95 then "255;69;58" elif . >= 90 then "255;159;10" elif . >= 75 then "255;214;10" else "50;215;75" end;
   def item($name; $w): select($w.used_percentage != null)
