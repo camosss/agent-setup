@@ -187,6 +187,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "~/.claude/hooks/save-session-reset.sh"
+    "command": "~/.claude/hooks/statusline-usage.sh",
+    "refreshInterval": 30
   }
 }
