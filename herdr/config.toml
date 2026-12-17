@@ -46,5 +46,5 @@ switch_workspace = "prefix+shift+1..9"
 switch_tab = "prefix+1..9"
 
 [theme]
-name = "catppuccin"
+name = "rose-pine"
 auto_switch = false
