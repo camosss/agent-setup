@@ -5,6 +5,10 @@ onboarding = false
 agent_panel_sort = "priority"
 # 창 테두리에 에이전트 이름 표시
 show_agent_labels_on_pane_borders = true
+# 탭 바 오른쪽 끝에 Claude 사용량(5시간, 주간) 표시. Claude Usage 앱이 켜져 있어야 갱신된다
+tab_bar_right = [
+  { type = "command", command = "~/.config/herdr/claude-usage.sh", interval_seconds = 30, timeout_seconds = 3 },
+]
 
 # herdr 재시작 후 Claude 창을 원래 세션으로 이어가기 (Claude 연동 훅 필요)
 [session]
