@@ -5,6 +5,9 @@
 #                       --session ios=~/Desktop/ios-app-3872 --model sonnet [--stage qa] [--prompt-dir DIR]
 #   work-sessions close --project 3872 [--platform ios] [--stage qa] [--force]
 #   work-sessions list  [--project 3872]
+#   work-sessions rebalance (--project 3872 [--stage qa] | --tab w2F:t2)
+#
+# open, close 뒤에는 탭 안의 칸 너비를 균등하게 맞춘다
 #
 # 같은 프로젝트, 같은 단계(--stage)의 세션은 한 탭에 모은다. 탭 이름은 herdr-tab-name.sh 훅이 세션 제목으로 붙인다
 # --model 은 필수(haiku|sonnet|opus|fable). 플랫폼마다 모델이 다르면 open 을 모델별로 나눠 부른다(같은 탭에 모인다)
@@ -18,7 +21,7 @@ json() { python3 -c "import sys,json;d=json.load(sys.stdin);print($1)"; }
 command -v herdr >/dev/null || die "herdr 가 없습니다"
 
 cmd="${1:-}"; shift || true
-project=""; prompt_dir=""; herdr_session="${HERDR_TARGET_SESSION:-}"; specs=(); platform_only=""; stage=""; force=0; model=""
+project=""; prompt_dir=""; herdr_session="${HERDR_TARGET_SESSION:-}"; specs=(); platform_only=""; stage=""; force=0; model=""; tab_arg=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --project) project="$2"; shift 2 ;;
@@ -28,6 +31,7 @@ while [[ $# -gt 0 ]]; do
     --stage) stage="$2"; shift 2 ;;
     --model) model="$2"; shift 2 ;;
     --force) force=1; shift ;;
+    --tab) tab_arg="$2"; shift 2 ;;
     --herdr-session) herdr_session="$2"; shift 2 ;;
     *) die "모르는 인자: $1" ;;
   esac
@@ -62,6 +66,40 @@ for a in json.load(sys.stdin)["result"]["agents"]:
         continue
     if (n == name) if mode == "exact" else bool(group.match(n)):
         print(a["pane_id"], n, a["tab_id"], a.get("cwd") or "-")
+'
+}
+
+# 탭 안의 칸을 균등하게 맞춘다. 같은 방향으로 나뉜 칸 수를 세어 분할마다 비율을 다시 정한다(실행 중인 터미널은 그대로 둔다)
+rebalance_tab() {
+  local sock
+  sock=$(herdr session list --json | NAME="$herdr_session" python3 -c 'import sys,json,os;print(next(s["socket_path"] for s in json.load(sys.stdin)["sessions"] if s["name"]==os.environ["NAME"]))')
+  SOCK="$sock" TAB="$1" python3 -c '
+import socket, json, os
+def call(method, params):
+    s = socket.socket(socket.AF_UNIX); s.connect(os.environ["SOCK"])
+    s.sendall((json.dumps({"id": "rebalance", "method": method, "params": params}) + "\n").encode())
+    buf = b""
+    while not buf.endswith(b"\n"):
+        chunk = s.recv(65536)
+        if not chunk: break
+        buf += chunk
+    s.close()
+    res = json.loads(buf)
+    if "error" in res: raise SystemExit(method + " 실패: " + json.dumps(res["error"], ensure_ascii=False))
+    return res["result"]
+tab = os.environ["TAB"]
+def weight(n, d):
+    if n["type"] == "pane": return 1
+    a, b = weight(n["first"], d), weight(n["second"], d)
+    return a + b if n["direction"] == d else max(a, b)
+def walk(n, path):
+    if n["type"] == "pane": return
+    d = n["direction"]
+    ratio = weight(n["first"], d) / weight(n, d)
+    if abs(ratio - n["ratio"]) > 1e-3:
+        call("layout.set_split_ratio", {"tab_id": tab, "path": path, "ratio": ratio})
+    walk(n["first"], path + [False]); walk(n["second"], path + [True])
+walk(call("layout.export", {"tab_id": tab})["layout"]["root"], [])
 '
 }
 
@@ -124,6 +162,7 @@ open)
       fi
     fi
   done
+  rebalance_tab "$target_tab" || echo "경고: 칸 너비를 맞추지 못했습니다"
 
   # 첫 메시지가 승인 대기에 걸렸는지 한 번 본다
   if [[ -n "$prompt_dir" ]]; then
@@ -145,6 +184,7 @@ close)
   fi
   [[ -n "$panes" ]] || { echo "닫을 p${project} 세션이 없습니다${stage:+ (단계 $stage)}"; exit 0; }
   # 탭의 마지막 칸을 닫으면 탭도 함께 닫힌다
+  closed_tabs=()
   while read -r pane name _tab cwd; do
     [[ "$pane" == "$self_pane" ]] && continue
     # 커밋 안 한 변경이나 push 안 한 커밋이 있으면 닫지 않는다
@@ -156,8 +196,20 @@ close)
         continue
       fi
     fi
-    h pane close "$pane" >/dev/null && echo "닫음: $name ($pane)"
+    h pane close "$pane" >/dev/null && echo "닫음: $name ($pane)" && closed_tabs+=("$_tab")
   done <<< "$panes"
+  # 남은 칸을 다시 균등하게 맞춘다. 마지막 칸까지 닫혀 없어진 탭은 건너뛴다
+  for t in $(printf "%s\n" "${closed_tabs[@]:-}" | sort -u); do
+    h tab get "$t" >/dev/null 2>&1 && { rebalance_tab "$t" || echo "경고: $t 칸 너비를 맞추지 못했습니다"; }
+  done
+  ;;
+
+rebalance)
+  # 지정한 탭(없으면 이 프로젝트, 이 단계의 세션이 있는 탭)의 칸을 균등하게 맞춘다
+  tabs="$tab_arg"
+  [[ -n "$tabs" ]] || { [[ -n "$project" ]] || die "--project 나 --tab 이 필요합니다"; tabs=$(find_agents group | awk '{print $3}' | sort -u); }
+  [[ -n "$tabs" ]] || die "맞출 탭이 없습니다"
+  for t in $tabs; do rebalance_tab "$t" && echo "정렬: $t"; done
   ;;
 
 list)
@@ -173,6 +225,6 @@ for a in json.load(sys.stdin)["result"]["agents"]:
   ;;
 
 *)
-  die "사용법: work-sessions open|close|list ..."
+  die "사용법: work-sessions open|close|list|rebalance ..."
   ;;
 esac
