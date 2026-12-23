@@ -38,6 +38,16 @@ if pane.get("focused") and "ghostty" in os.environ.get("FRONT_APP", "").lower():
 if hook.get("agent_id"):
     raise SystemExit(0)
 
+# 음소거한 창(조사 세션 등)은 생략. 승인 대기로 멈춘 경우만 알린다
+# 목록: ~/.claude/hooks/state/notify-muted-panes (한 줄에 pane id 하나)
+try:
+    with open(os.path.expanduser("~/.claude/hooks/state/notify-muted-panes")) as f:
+        muted = set(f.read().split())
+except OSError:
+    muted = set()
+if os.environ.get("HERDR_PANE_ID") in muted and hook.get("notification_type") != "permission_prompt":
+    raise SystemExit(0)
+
 cwd = hook.get("cwd") or pane.get("cwd") or ""
 title = (pane.get("label")
          or pane.get("terminal_title_stripped")
