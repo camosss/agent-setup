@@ -1,10 +1,40 @@
 # agent-setup
 
-One-command setup for running multiple Claude Code agents on a Mac: launching, coordinating, and getting notified when they need you. Tuned to keep token usage low.
+Personal dotfiles for running multiple Claude Code agents on a Mac, published from live settings by a sync script that stops before private information reaches this public repo.
+
+- **Guarded public sync.** `sync.sh` strips and renames private details, then refuses to commit if anything suspicious is left.
+- **Coordinated work sessions.** One coordinator opens a session per task, verifies the result, and closes it.
+- **A model per task.** Every session starts on the cheapest model that fits the work.
+
+Read it as a worked example rather than a tool to install as is. The rules, script comments, and script output are in Korean.
+
+<br>
+
+## Public repo safeguards
+
+`sync.sh` copies the live files into the repo and filters them using `~/.config/agent-setup/private.json`, which stays outside the repo ([format](./private.example.json)).
+
+1. **Strip.** Removes private `CLAUDE.md` blocks, the auto mode rules, blocked paths, and plugin marketplaces that mention private words, plus the auto mode environment and listed environment variables.
+2. **Rename.** Replaces listed private names with generic ones. `install.sh` reverses this on your own machine.
+3. **Stop.** Exits before committing if it still finds any of these:
+   - private words, in file contents or file names
+   - tokens or private keys
+   - email addresses
+   - `/Users/<name>` paths
+   - invisible or text-direction control characters
+
+It does not recognize internal URLs on their own, so add those domains to `private_pattern`. [`tests/smoke.sh`](./tests/smoke.sh) runs both scripts against a throwaway home folder and checks that planted samples are blocked.
 
 <br>
 
 ## Install
+
+> [!WARNING]
+> `install.sh` replaces your settings with mine.
+> - `~/.claude/CLAUDE.md` is replaced entirely with my Korean work rules, including ones that let Claude act without asking.
+> - `~/.claude/settings.json` takes this repo's values, including `model`, `language`, and `hooks`. Only your auto mode rules, blocked paths, plugin marketplaces, and `OTEL_RESOURCE_ATTRIBUTES` are kept.
+>
+> Your previous files are backed up first. To go back, copy `<file>.bak.<timestamp>` over the original.
 
 Requires macOS, [Homebrew](https://brew.sh), and a logged-in GitHub CLI.
 
@@ -62,10 +92,14 @@ A session that fails twice reopens one tier up. Sessions you open yourself start
 
 ## Sync
 
-Edit the live files under `~` and run `./sync.sh`. Nothing syncs on a schedule. It copies them into the repo, commits, and pushes. `--dry-run` updates the working copy but does not commit. Files are copied, not symlinked, because Claude Code rewrites its settings file.
+Edit the live files under `~` and run `./sync.sh`. Nothing syncs on a schedule. It copies them into the repo, applies the [safeguards](#public-repo-safeguards), commits, and pushes. `--dry-run` updates the working copy but does not commit. Files are copied, not symlinked, because Claude Code rewrites its settings file.
 
 Managed files are listed in [`paths.txt`](./paths.txt). Add a line to track a new one.
 
-**Public repo safeguards.** Using `private.json` (kept outside the repo), `sync.sh` strips private rules and `CLAUDE.md` blocks, renames listed names, and stops before committing if it finds private words, tokens or keys, email addresses, `/Users/<name>` paths, or invisible control characters. `install.sh` reverses the renames.
-
 **Not included:** memory, transcripts, work-specific skills and plugins, credentials, Herdr guides and its integration hook.
+
+<br>
+
+## License
+
+[MIT](./LICENSE). `rules-distill` and `skill-stocktake` come from ECC and keep their own MIT license files.
