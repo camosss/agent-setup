@@ -17,6 +17,12 @@ cd "$REPO"
 dry=0; [[ "${1:-}" == "--dry-run" ]] && dry=1
 [[ -f "$PRIVATE" ]] || { echo "중단: $PRIVATE 가 없습니다. private.example.json 을 참고해 만드세요." >&2; exit 1; }
 
+# 예시 단어를 그대로 두면 실제 비공개 단어를 하나도 막지 못한다
+if python3 -I -c 'import json,sys;a,b=(json.load(open(p))["private_pattern"] for p in sys.argv[1:]);sys.exit(a!=b)' "$PRIVATE" private.example.json; then
+  echo "중단: $PRIVATE 의 private_pattern 이 예시 그대로입니다. 막을 단어로 바꾸세요." >&2
+  exit 1
+fi
+
 # 레포에 남기지 않는 실행 중 파일
 EXCLUDES=(--exclude __pycache__ --exclude state --exclude herdr-last-notified --exclude 'herdr-tab-names.json*' --exclude .DS_Store --exclude results.json
           --exclude herdr-agent-state.sh)  # herdr integration install claude 가 설치, 갱신한다
@@ -66,6 +72,9 @@ for f in [f for f in glob.glob("*/**", recursive=True) if not f.startswith(".git
         t = re.sub(r"\n*<!-- %s:BEGIN -->.*?<!-- %s:END -->\n?" % (re.escape(b), re.escape(b)), "\n", t, flags=re.S)
     for a, b in cfg.get("renames", []):
         t = t.replace(a, b)
+    if f == "claude/CLAUDE.md":
+        # 블록을 지운 자리와 파일 앞에 남는 빈 줄을 정리한다
+        t = re.sub(r"\n{3,}", "\n\n", t).strip("\n") + "\n"
     if t != o:
         open(f, "w").write(t)
 PY
@@ -137,6 +146,9 @@ if [[ $dry == 1 ]]; then
   git reset -q
   exit 0
 fi
-git commit -q -m "Sync settings $(date '+%Y-%m-%d %H:%M')"
+# 제목에 바뀐 파일을 최대 3개까지 적는다
+git commit -q -m "Sync $(git diff --cached --name-only | awk '
+  NR <= 3 { n = split($0, p, "/"); s = s (NR > 1 ? ", " : "") (p[n] == "SKILL.md" ? p[n-1] : p[n]) }
+  END { print s (NR > 3 ? " and " NR - 3 " more" : "") }')"
 git push -q origin main
 echo "push 완료"
