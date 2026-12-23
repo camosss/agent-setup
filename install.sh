@@ -1,7 +1,7 @@
 #!/bin/bash
 # 새 맥에 에이전트 작업 환경을 설치한다.
 #   gh auth login && gh repo clone camosss/agent-setup ~/agent-setup && ~/agent-setup/install.sh
-# 이미 있는 파일은 <파일>.bak.<시각> 으로 백업하고 덮어쓴다.
+# 이미 있는 파일은 <파일>.bak.<시각> 으로, 폴더는 ~/.claude/backups/install-<시각>/ 으로 백업하고 덮어쓴다.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")" && pwd)"
@@ -21,7 +21,9 @@ while IFS='|' read -r rel live; do
   mkdir -p "$(dirname "$live")"
   if [[ -e "$live" ]]; then
     if [[ -d "$rel" ]]; then
-      cp -R "$live" "$live.bak.$stamp"
+      # 스킬 폴더 옆에 두면 중복 스킬로 읽힐 수 있어 따로 모은다
+      mkdir -p "$HOME/.claude/backups/install-$stamp"
+      cp -R "$live" "$HOME/.claude/backups/install-$stamp/"
     else
       cmp -s "$rel" "$live" || cp "$live" "$live.bak.$stamp"
     fi
@@ -36,6 +38,8 @@ if env: new.setdefault("autoMode", {})["environment"] = env
 for k in ("allow", "soft_deny"):
     extra = [r for r in old.get("autoMode", {}).get(k, []) if r not in new.get("autoMode", {}).get(k, [])]
     if extra: new.setdefault("autoMode", {}).setdefault(k, []).extend(extra)
+deny = new.setdefault("permissions", {}).setdefault("deny", [])
+deny.extend(r for r in old.get("permissions", {}).get("deny", []) if r not in deny)
 for m, v in old.get("extraKnownMarketplaces", {}).items():
     new.setdefault("extraKnownMarketplaces", {}).setdefault(m, v)
 otel = old.get("env", {}).get("OTEL_RESOURCE_ATTRIBUTES")
@@ -45,7 +49,7 @@ json.dump(new, open(sys.argv[1], "w"), ensure_ascii=False, indent=2); open(sys.a
   elif [[ -d "$rel" ]]; then
     mkdir -p "$live"
     rsync -a "$rel/" "$live/"
-    grep -rlI "__HOME__" "$live" 2>/dev/null | while read -r f; do sed -i '' "s#__HOME__#$HOME#g" "$f"; done
+    { grep -rlI "__HOME__" "$live" 2>/dev/null || true; } | while read -r f; do sed -i '' "s#__HOME__#$HOME#g" "$f"; done
   else
     sed "s#__HOME__#$HOME#g" "$rel" > "$live"
   fi
@@ -76,7 +80,7 @@ for f in files:
 PY
   echo "비공개 이름 되돌림: $PRIVATE"
 else
-  echo "참고: ~/.config/agent-setup/private.json 이 없어 일반 이름 그대로 설치했습니다(private.example.json 참고)."
+  echo "참고: ~/.config/agent-setup/private.json 이 없어 일반 이름 그대로 설치했습니다. 만든 뒤 install.sh 를 다시 실행하면 이름을 되돌립니다(private.example.json 참고)."
 fi
 # Herdr 연동 훅(herdr-agent-state.sh)은 레포에 두지 않고 Herdr 가 설치한다
 if command -v herdr >/dev/null; then
@@ -85,6 +89,7 @@ fi
 chmod +x "$HOME"/.claude/hooks/*.sh "$HOME"/.claude/skills/dispatch-work-sessions/scripts/* 2>/dev/null || true
 
 # 3. 하루 한 번 자동 동기화
+mkdir -p "$HOME/Library/LaunchAgents"
 plist="$HOME/Library/LaunchAgents/com.camosss.agent-setup-sync.plist"
 sed "s#__HOME__#$HOME#g" "$REPO/launchd/com.camosss.agent-setup-sync.plist" > "$plist"
 launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
@@ -99,7 +104,7 @@ cat <<'EOF'
 남은 손 작업
 1. claude 실행 후 로그인
 2. 업무용 플러그인, 스킬, auto mode 환경 설명(autoMode.environment)은 레포에 없으니 따로 설치한다
-3. ~/.config/agent-setup/private.json 을 만든다(private.example.json 참고). sync.sh 가 이 파일 없이는 돌지 않는다
+3. ~/.config/agent-setup/private.json 이 없었다면 만들고 install.sh 를 다시 실행한다(private.example.json 참고). sync.sh 가 이 파일 없이는 돌지 않는다
 4. Hammerspoon: 시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용 허용 (Cmd+V 이미지 붙여넣기)
 5. Ghostty 를 열고 herdr 실행(Claude 연동이 없으면 herdr integration install claude)
 EOF

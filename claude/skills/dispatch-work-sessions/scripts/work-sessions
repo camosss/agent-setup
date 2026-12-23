@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 조율 세션과 같은 워크스페이스의 새 탭에 플랫폼별 Claude 작업 세션을 열고 지시를 넣는다. 끝난 세션은 닫는다
 #
-#   work-sessions open  --project 3872 --session server=~/Desktop/server-3872 \
+#   work-sessions open  --project 3872 --session server=~/Desktop/api-server-3872 \
 #                       --session ios=~/Desktop/ios-app-3872 --model sonnet [--stage qa] [--prompt-dir DIR]
 #   work-sessions close --project 3872 [--platform ios] [--stage qa] [--force]
 #   work-sessions list  [--project 3872]
@@ -9,7 +9,7 @@
 #
 # open, close 뒤에는 탭 안의 칸 너비를 균등하게 맞춘다
 #
-# 같은 프로젝트, 같은 단계(--stage)의 세션은 한 탭에 모은다. 탭 이름은 herdr-tab-name.sh 훅이 세션 제목으로 붙인다
+# 같은 프로젝트, 같은 단계(--stage)의 세션은 한 탭에 모은다. 탭 이름은 연 뒤 herdr tab rename 으로 붙인다
 # --model 은 필수(haiku|sonnet|opus|fable). 플랫폼마다 모델이 다르면 open 을 모델별로 나눠 부른다(같은 탭에 모인다)
 # prompt-dir 에 common.md 가 있으면 각 플랫폼 지시(<platform>.md) 앞에 붙여 보낸다
 set -euo pipefail
@@ -133,7 +133,6 @@ open)
     [[ -z "$(find_agents exact "$name")" ]] || die "이미 열려 있습니다: $name"
 
     if [[ -z "$target_tab" ]]; then
-      # 탭 이름을 주지 않는다. 숫자 이름이어야 herdr-tab-name.sh 가 세션 제목으로 바꾼다
       created=$(h tab create --workspace "$self_ws" --cwd "$cwd" --no-focus)
       target_tab=$(echo "$created" | json 'd["result"]["tab"]["tab_id"]')
       new_pane=$(echo "$created" | json 'd["result"]["root_pane"]["pane_id"]')
@@ -190,7 +189,9 @@ close)
     # 커밋 안 한 변경이나 push 안 한 커밋이 있으면 닫지 않는다
     if [[ "$force" != 1 && -d "$cwd" ]] && git -C "$cwd" rev-parse --git-dir >/dev/null 2>&1; then
       dirty=$(git -C "$cwd" status --porcelain | head -5)
-      unpushed=$(git -C "$cwd" log --oneline '@{u}..' 2>/dev/null | head -5 || true)
+      # upstream 설정과 상관없이 어느 원격 브랜치에도 없는 커밋을 찾는다
+      unpushed=""
+      [[ -z "$(git -C "$cwd" remote)" ]] || unpushed=$(git -C "$cwd" log --oneline HEAD --not --remotes 2>/dev/null | head -5 || true)
       if [[ -n "$dirty" || -n "$unpushed" ]]; then
         echo "건너뜀: $name ($pane) $cwd 에 커밋 안 한 변경이나 push 안 한 커밋이 있습니다 (--force 로 강제)"
         continue
@@ -200,7 +201,7 @@ close)
   done <<< "$panes"
   # 남은 칸을 다시 균등하게 맞춘다. 마지막 칸까지 닫혀 없어진 탭은 건너뛴다
   for t in $(printf "%s\n" "${closed_tabs[@]:-}" | sort -u); do
-    h tab get "$t" >/dev/null 2>&1 && { rebalance_tab "$t" || echo "경고: $t 칸 너비를 맞추지 못했습니다"; }
+    if h tab get "$t" >/dev/null 2>&1; then rebalance_tab "$t" || echo "경고: $t 칸 너비를 맞추지 못했습니다"; fi
   done
   ;;
 

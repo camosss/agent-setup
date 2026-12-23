@@ -30,8 +30,10 @@ def last_context_tokens(path):
         if j.get("type") != "assistant" or j.get("isSidechain"):
             continue
         u = (j.get("message") or {}).get("usage") or {}
-        return (u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0)
-                + u.get("cache_creation_input_tokens", 0))
+        total = (u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0)
+                 + u.get("cache_creation_input_tokens", 0))
+        if total:  # 오류 응답은 usage 가 0 이라 건너뛴다
+            return total
     return 0
 
 

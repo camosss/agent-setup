@@ -10,7 +10,7 @@ H="${HERDR_BIN_PATH:-$HOME/.local/bin/herdr}"
 command -v "$H" >/dev/null 2>&1 || H=herdr
 
 H="$H" PANE="$pane" STATE="$HOME/.claude/hooks/herdr-tab-names.json" python3 - <<'PY' || exit 0
-import json, os, re, subprocess
+import fcntl, json, os, re, subprocess
 
 H, pane, state_path = os.environ["H"], os.environ["PANE"], os.environ["STATE"]
 DOT_PREFIXES = ("❗️ ", "• ", "🔵 ", "● ")
@@ -57,8 +57,18 @@ if name == base:
 
 subprocess.run([H, "tab", "rename", tab_id, prefix + name],
                capture_output=True, timeout=5)
-state[tab_id] = name
-with open(state_path, "w") as f:
-    json.dump(state, f, ensure_ascii=False)
+# 여러 세션이 함께 쓰므로 잠근 뒤 다시 읽고, 임시 파일을 만들어 한 번에 바꾼다
+with open(state_path + ".lock", "w") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    try:
+        with open(state_path) as f:
+            state = json.load(f)
+    except FileNotFoundError:
+        state = {}
+    state[tab_id] = name
+    tmp = state_path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(state, f, ensure_ascii=False)
+    os.replace(tmp, state_path)
 PY
 exit 0

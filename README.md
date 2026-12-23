@@ -11,14 +11,15 @@ Requires macOS, [Homebrew](https://brew.sh), and a logged-in GitHub CLI.
 ```bash
 gh auth login
 gh repo clone camosss/agent-setup ~/agent-setup
+# Create ~/.config/agent-setup/private.json first (see private.example.json)
 ~/agent-setup/install.sh
 ```
 
-`install.sh` installs the `Brewfile`, backs up existing settings (`<file>.bak.<timestamp>`), copies settings into place, installs the Herdr Claude hook, and registers the daily sync. Then finish by hand:
+`install.sh` installs the `Brewfile`, backs up existing settings (files as `<file>.bak.<timestamp>`, folders under `~/.claude/backups/`), copies settings into place, installs the Herdr Claude hook, and registers the daily sync. Then finish by hand:
 
 - Run `claude` and log in
 - Install work-specific plugins and skills (not in this public repo)
-- Create `~/.config/agent-setup/private.json` ([format](./private.example.json)), required by `sync.sh`
+- If you skipped `~/.config/agent-setup/private.json` ([format](./private.example.json)), create it and run `install.sh` again. `sync.sh` requires it
 - Allow Hammerspoon in Accessibility settings (image paste in Ghostty)
 
 <br>
@@ -31,6 +32,7 @@ gh repo clone camosss/agent-setup ~/agent-setup
 | [`claude/CLAUDE.md`](./claude/CLAUDE.md) | `~/.claude/` | Rules for every session |
 | [`claude/hooks/`](./claude/hooks) | `~/.claude/hooks/` | Context cleanup reminders, notifications, Herdr tab markers and names |
 | [`claude/skills/dispatch-work-sessions/`](./claude/skills/dispatch-work-sessions) | `~/.claude/skills/` | Coordinator opens, instructs, and closes work sessions |
+| [`claude/skills/rules-distill/`](./claude/skills/rules-distill), [`skill-stocktake/`](./claude/skills/skill-stocktake) | `~/.claude/skills/` | Periodic cleanup of rules, memory, and skills |
 | [`hammerspoon/`](./hammerspoon), [`herdr/`](./herdr), [`ghostty/`](./ghostty) | `~/.hammerspoon/`, `~/.config/` | Notification banners, pane layout and jumps, terminal |
 | [`launchd/`](./launchd) | `~/Library/LaunchAgents/` | Daily sync at 21:00 |
 
@@ -61,10 +63,10 @@ A session that fails twice reopens one tier up. Sessions you open yourself start
 
 ## Sync
 
-Edit the live files under `~` and run `./sync.sh` (or wait for the daily job). It copies them into the repo, commits, and pushes. `--dry-run` shows changes only. Files are copied, not symlinked, because Claude Code rewrites its settings file.
+Edit the live files under `~` and run `./sync.sh` (or wait for the daily job). It copies them into the repo, commits, and pushes. `--dry-run` updates the working copy but does not commit. Files are copied, not symlinked, because Claude Code rewrites its settings file.
 
 Managed files are listed in [`paths.txt`](./paths.txt). Add a line to track a new one.
 
-**Public repo safeguards.** Using `private.json` (kept outside the repo), `sync.sh` strips private rules and `CLAUDE.md` blocks, renames listed names, and stops before committing if it finds private words, tokens or keys, `/Users/<name>` paths, or invisible control characters. `install.sh` reverses the renames.
+**Public repo safeguards.** Using `private.json` (kept outside the repo), `sync.sh` strips private rules and `CLAUDE.md` blocks, renames listed names, and stops before committing if it finds private words, tokens or keys, email addresses, `/Users/<name>` paths, or invisible control characters. `install.sh` reverses the renames.
 
 **Not included:** memory, transcripts, work-specific skills and plugins, credentials, Herdr guides and its integration hook.

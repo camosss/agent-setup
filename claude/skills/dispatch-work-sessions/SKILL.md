@@ -12,8 +12,8 @@ description: 조율 세션이 플랫폼별(서버, iOS, Android, Web) Claude 작
 1. **플랫폼 고르기:** 영향 파악으로 실제 작업이 있는 플랫폼만 고른다(소비처, 구버전, 공용 파일, 어드민 데이터).
 2. **worktree 만들기:** 플랫폼마다 저장소 본체 대신 worktree 를 만든다. 본체 폴더는 다른 세션이 쓰고 있을 수 있다.
    ```sh
-   git -C ~/Desktop/server fetch -q origin develop
-   git -C ~/Desktop/server worktree add -b feature/<카드번호>-<slug> ~/Desktop/server-<N> origin/develop
+   git -C ~/Desktop/api-server fetch -q origin develop
+   git -C ~/Desktop/api-server worktree add -b feature/<카드번호>-<slug> ~/Desktop/api-server-<N> origin/develop
    ```
    브랜치 이름은 git-flow 규칙을 따른다. 작업 세션에 worktree 생성을 맡겨도 되지만, 그때는 열 때 cwd 를 저장소 본체로 주고 지시에 "새 worktree 에서 작업"을 넣는다.
 3. **지시문 쓰기:** scratchpad 에 폴더를 만들고 `common.md`(공통)와 `<platform>.md` 를 쓴다. 공통에 반드시 넣는 것:
@@ -22,13 +22,14 @@ description: 조율 세션이 플랫폼별(서버, iOS, Android, Web) Claude 작
    - 플랫폼 간에 맞춰야 할 값(이벤트 값, 필드 이름)은 표로 한 번만
    - push 와 PR 은 조율 세션 확인 후. 머지, 브랜치 삭제 금지. 릴리즈 대상이면 PR base
    - 커밋, PR, 주석에 사람 이름과 결정 경위 금지. 이벤트 코드가 바뀌면 tracking-sync
+   - 진행 보고와 최종 답변, 도구 설명은 모두 한국어로 쓴다
    - Android: 빌드와 테스트는 push 직전 한 번, 기기 확인은 실기기만
    - 완료 조건(아래 "작업 단위로 닫고 다시 열기")을 채우면 완료 보고를 보내고 새 일을 찾지 말고 대기. 완료 보고에는 PR 링크, 브랜치, 남은 일, 다음 작업자가 알아야 할 점
 4. **모델 고르기:** 아래 "모델 고르기" 표로 세션마다 모델을 정한다. 플랫폼마다 모델이 다르면 `open` 을 모델별로 나눠 부른다(같은 탭에 모인다).
 5. **실행:**
    ```sh
    ~/.claude/skills/dispatch-work-sessions/scripts/work-sessions open --project <N> \
-     --session server=~/Desktop/server-<N> \
+     --session server=~/Desktop/api-server-<N> \
      --session ios=~/Desktop/ios-app-<N> \
      --session android=~/Desktop/android-app-<N> \
      --model <haiku|sonnet|opus|fable> [--stage qa] \
@@ -41,11 +42,12 @@ description: 조율 세션이 플랫폼별(서버, iOS, Android, Web) Claude 작
    - 다 열면 탭 안의 칸 너비를 균등하게 맞춥니다. `close` 뒤에도 남은 칸을 다시 맞춥니다. 손으로 맞출 때는 `work-sessions rebalance --project <N> [--stage <단계>]` 또는 `--tab <tab_id>` 를 씁니다.
    - `p<N>-<platform>` 이름으로 Claude 를 시작합니다. 모델은 `--model` 로 정하고, 빠뜨리거나 허용 값이 아니면 열지 않습니다. `--stage` 를 주면 `p<N>-<platform>-<stage>` 로 이름 짓고 그 단계 탭에 따로 모읍니다(개발은 생략, 검증은 `qa` 처럼).
    - 패널 제목을 붙입니다. 이 세션은 `조율`로 붙입니다.
-   - 탭 이름은 붙이지 않습니다. `herdr-tab-name.sh` 훅이 그 탭 왼쪽 위 세션의 제목으로 붙입니다.
+   - 탭 이름은 붙이지 않습니다. 6번에서 직접 붙입니다.
    - 지시를 보냅니다.
    - 끝나면 상태를 한 번 출력합니다.
-6. **상태 확인:** 출력에 `blocked` 가 있으면 `herdr agent read p<N>-<platform> --lines 30` 로 승인 화면을 읽고 사용자에게 알린다. 대신 승인하지 않는다.
-7. **보고:** 사용자에게 세션별 저장소, 브랜치, 모델과 고른 이유 한 줄, 맡은 일을 표 하나로 보고한다.
+6. **탭 이름과 멈춤 알림:** 열자마자 출력의 tab id 로 `herdr tab rename <tab_id> "<한국어 작업 이름>"` 을 실행한다(예: "iOS 배너 이벤트 수정"). 지시문 파일명이 탭 이름으로 남지 않게 한다. 이어서 세션마다 한 번 SendMessage 를 메시지 없이 `notify_when_idle` 로 보낸다(받는 이름은 ListAgents 의 세션 이름). 알림은 한 번만 오고, 끝났다는 뜻이 아니라 멈췄으니 확인하라는 뜻이다.
+7. **상태 확인:** 출력에 `blocked` 가 있으면 `herdr agent read p<N>-<platform> --lines 30` 로 승인 화면을 읽고 사용자에게 알린다. 대신 승인하지 않는다.
+8. **보고:** 사용자에게 세션별 저장소, 브랜치, 모델과 고른 이유 한 줄, 맡은 일을 표 하나로 보고한다.
 
 ## 모델 고르기
 
@@ -110,5 +112,5 @@ worktree 와 브랜치는 닫아도 남는다. 정리는 사용자가 요청하�
 - Herdr 에이전트 이름은 영소문자로 시작해야 한다. `3872-ios` 는 거부되므로 `p3872-ios` 로 쓴다.
 - zsh 에서 `S="herdr --session default"; $S ...` 는 명령 하나로 해석돼 실패한다. 함수로 감싸거나 이 스크립트를 쓴다.
 - 다른 워크스페이스에 열지 않는다. 스크립트는 조율 세션의 워크스페이스에만 연다. 조율 세션이 프로젝트 워크스페이스 밖(예: 전체)에 있으면 먼저 사용자에게 알린다.
-- 탭을 만들 때 이름을 주지 않는다. 이름이 있으면 자동 탭 이름 훅이 건드리지 않는다.
+- 직접 붙인 탭 이름은 자동 탭 이름 훅이 바꾸지 않는다. 단계가 바뀌면(PR 생성 등) 다시 붙인다.
 - 작업 폴더를 Claude 가 아직 신뢰하지 않았으면 시작이 `blocked during startup` 으로 멈춘다. `herdr agent read` 로 확인하고 사용자에게 알린다. 대신 승인하지 않는다.

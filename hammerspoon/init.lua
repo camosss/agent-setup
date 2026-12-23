@@ -8,6 +8,8 @@ require("hs.ipc")  -- 터미널에서 `hs` 명령으로 점검할 수 있게
 hs.autoLaunch(true)  -- 로그인 시 자동 실행 (2026-11-09 사용자 요청)
 
 local HERDR = os.getenv("HOME") .. "/.local/bin/herdr"
+if not hs.fs.attributes(HERDR) then HERDR = "/opt/homebrew/bin/herdr" end -- Homebrew 로 설치한 맥
+hs.urlevent.bind("reload", function() hs.reload() end) -- install.sh 가 설정을 다시 불러올 때 쓴다
 local WIDTH, HEIGHT, GAP, MARGIN = 380, 92, 10, 14
 local SHOW_SECONDS = 3
 
