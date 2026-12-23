@@ -60,8 +60,15 @@ done < paths.txt
 PRIVATE="$HOME/.config/agent-setup/private.json"
 if [[ -f "$PRIVATE" ]]; then
   python3 -I - "$PRIVATE" <<'PY'
-import json, os, sys
+import json, os, re, sys
 cfg = json.load(open(sys.argv[1]))
+
+def whole_word(s):
+    # 다른 단어의 일부(api-server 의 server)는 되돌리지 않는다
+    left = r"(?<![A-Za-z0-9_-])" if re.match(r"[A-Za-z0-9_]", s) else ""
+    right = r"(?![A-Za-z0-9_])" if re.search(r"[A-Za-z0-9_]$", s) else ""
+    return left + re.escape(s) + right
+
 roots = [os.path.expanduser(p) for p in ("~/.claude/CLAUDE.md", "~/.claude/skills/dispatch-work-sessions")]
 files = [r for r in roots if os.path.isfile(r)]
 for r in roots:
@@ -74,7 +81,7 @@ for f in files:
         continue
     o = t
     for a, b in cfg.get("renames", []):
-        t = t.replace(b, a)
+        t = re.sub(whole_word(b), lambda _: a, t)
     if t != o:
         open(f, "w").write(t)
 PY

@@ -4,7 +4,7 @@
   "strip_settings_env": ["OTEL_RESOURCE_ATTRIBUTES"],
   "claude_md_blocks": ["MY_ORG_TOOLS"],
   "renames": [
-    ["my-company-ios", "ios-app"],
-    ["my-company-server", "server"]
+    ["my-company-ios", "sample-ios-repo"],
+    ["my-company-server", "sample-server-repo"]
   ]
 }
