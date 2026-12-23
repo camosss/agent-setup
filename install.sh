@@ -88,15 +88,7 @@ if command -v herdr >/dev/null; then
 fi
 chmod +x "$HOME"/.claude/hooks/*.sh "$HOME"/.claude/skills/dispatch-work-sessions/scripts/* 2>/dev/null || true
 
-# 3. 하루 한 번 자동 동기화
-mkdir -p "$HOME/Library/LaunchAgents"
-plist="$HOME/Library/LaunchAgents/com.camosss.agent-setup-sync.plist"
-sed "s#__HOME__#$HOME#g" "$REPO/launchd/com.camosss.agent-setup-sync.plist" > "$plist"
-launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$plist"
-echo "자동 동기화 등록: 매일 21:00"
-
-# 4. Hammerspoon 설정 다시 불러오기
+# 3. Hammerspoon 설정 다시 불러오기
 open -g -a Hammerspoon 2>/dev/null && open -g "hammerspoon://reload" 2>/dev/null || true
 
 cat <<'EOF'
