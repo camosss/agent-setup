@@ -16,6 +16,7 @@ description: 조율 세션이 플랫폼별(서버, iOS, Android, Web) Claude 작
    git -C ~/Desktop/api-server worktree add -b feature/<카드번호>-<slug> ~/Desktop/api-server-<N> origin/develop
    ```
    브랜치 이름은 git-flow 규칙을 따른다. 작업 세션에 worktree 생성을 맡겨도 되지만, 그때는 열 때 cwd 를 저장소 본체로 주고 지시에 "새 worktree 에서 작업"을 넣는다.
+   **스펙 경로 확인:** 지시문을 쓰기 전에 이 PROJECT 번호의 스펙(`docs/superpowers/specs/`)을 작업 레포와 옆 레포에서 찾는다. 있으면 지시문마다 스펙의 절대 경로와 맡은 범위를 넣고 스펙 파일은 조율 세션만 고친다. 없으면 새로 만들게 하지 않고 그대로 진행한다.
 3. **지시문 쓰기:** scratchpad 에 폴더를 만들고 `common.md`(공통)와 `<platform>.md` 를 쓴다. 공통에 반드시 넣는 것:
    - 조율 세션 이름(ListAgents 의 내 이름). 진행, 질문, 완료 보고는 모두 이 세션으로 SendMessage
    - 요구 원문 링크. 기획 문서에 적힌 결정은 되묻지 말고 따른다
