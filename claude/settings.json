@@ -128,6 +128,23 @@
             "command": "[ \"${HERDR_ENV:-}\" = 1 ] && sh '__HOME__/.claude/hooks/herdr-tab-dot.sh' clear && sh '__HOME__/.claude/hooks/herdr-tab-name.sh'; exit 0",
             "timeout": 10,
             "async": true
+          },
+          {
+            "type": "command",
+            "command": "python3 -I '__HOME__/.claude/hooks/lazygit-open.py'",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "lazygit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I '__HOME__/.claude/hooks/lazygit-open.py'",
+            "timeout": 15
           }
         ]
       }
